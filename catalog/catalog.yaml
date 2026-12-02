@@ -1,0 +1,90 @@
+# Synthetic catalog for a fictional retailer. Every name and value is invented.
+# Sensitivity classes, from least to most restricted:
+#   public < internal < pii < restricted
+
+principals:
+  analyst-agent:
+    groups: [analytics]
+  support-agent:
+    groups: [customer-support]
+  finance-agent:
+    groups: [finance, analytics]
+
+access:
+  # Which sensitivity classes each group may read in clear text, and which it reads masked.
+  analytics:        { clear: [public, internal], masked: [pii] }
+  customer-support: { clear: [public, internal, pii] }
+  finance:          { clear: [public, internal, restricted], masked: [pii] }
+
+tables:
+  raw.orders_events:
+    domain: commerce
+    owner: commerce-data
+    layer: raw
+    description: Append-only order events from the order service, one row per state change.
+    freshness_minutes: 5
+    columns:
+      event_id:    { type: VARCHAR, description: Unique event id used for deduplication., sensitivity: internal }
+      order_id:    { type: VARCHAR, description: Order identifier., sensitivity: internal }
+      customer_id: { type: VARCHAR, description: Pseudonymous customer key., sensitivity: internal }
+      status:      { type: VARCHAR, description: "Order status: created, paid, shipped, cancelled.", sensitivity: internal }
+      total_brl:   { type: DECIMAL(12,2), description: Order total in BRL at event time., sensitivity: internal }
+      event_ts:    { type: TIMESTAMP, description: When the event happened (UTC)., sensitivity: internal }
+
+  crm.customers:
+    domain: customer
+    owner: customer-data
+    layer: curated
+    description: One row per customer with contact data. Source of truth for customer identity.
+    freshness_minutes: 1440
+    columns:
+      customer_id: { type: VARCHAR, description: Pseudonymous customer key., sensitivity: internal }
+      full_name:   { type: VARCHAR, description: Customer full name., sensitivity: pii }
+      cpf:         { type: VARCHAR, description: Brazilian taxpayer id., sensitivity: pii }
+      email:       { type: VARCHAR, description: Primary e-mail address., sensitivity: pii }
+      state:       { type: VARCHAR, description: Brazilian state (UF) of the billing address., sensitivity: internal }
+      signup_date: { type: DATE, description: Date the customer created the account., sensitivity: internal }
+
+  finance.credit_limits:
+    domain: finance
+    owner: risk-data
+    layer: curated
+    description: Current approved credit limit per customer, set by the risk engine.
+    freshness_minutes: 1440
+    columns:
+      customer_id:  { type: VARCHAR, description: Pseudonymous customer key., sensitivity: internal }
+      credit_limit: { type: DECIMAL(12,2), description: Approved credit limit in BRL., sensitivity: restricted }
+      approved_at:  { type: TIMESTAMP, description: When the limit was last approved., sensitivity: internal }
+
+  analytics.fct_orders:
+    domain: commerce
+    owner: commerce-data
+    layer: mart
+    description: >
+      Latest state per order, deduplicated. Use this for revenue, order counts and
+      cancellation rate. Do not use raw.orders_events for metrics.
+    freshness_minutes: 60
+    upstream: [raw.orders_events]
+    quality:
+      - { rule: unique, column: order_id }
+      - { rule: not_null, column: total_brl }
+    columns:
+      order_id:    { type: VARCHAR, description: Order identifier, unique., sensitivity: internal }
+      customer_id: { type: VARCHAR, description: Pseudonymous customer key., sensitivity: internal }
+      status:      { type: VARCHAR, description: Latest order status., sensitivity: internal }
+      total_brl:   { type: DECIMAL(12,2), description: Order total in BRL (gross merchandise value)., sensitivity: internal }
+      order_date:  { type: DATE, description: Date the order was created (BRT)., sensitivity: internal }
+
+  analytics.dim_customer:
+    domain: customer
+    owner: customer-data
+    layer: mart
+    description: Customer dimension for analytics. Joins to fct_orders on customer_id.
+    freshness_minutes: 1440
+    upstream: [crm.customers, finance.credit_limits]
+    columns:
+      customer_id:  { type: VARCHAR, description: Pseudonymous customer key., sensitivity: internal }
+      email:        { type: VARCHAR, description: Primary e-mail address., sensitivity: pii }
+      state:        { type: VARCHAR, description: Brazilian state (UF)., sensitivity: internal }
+      signup_date:  { type: DATE, description: Account creation date., sensitivity: internal }
+      credit_limit: { type: DECIMAL(12,2), description: Approved credit limit in BRL., sensitivity: restricted }

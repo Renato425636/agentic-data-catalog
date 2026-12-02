@@ -1,0 +1,44 @@
+[build-system]
+requires = ["hatchling>=1.24"]
+build-backend = "hatchling.build"
+
+[project]
+name = "agentic-data-catalog"
+version = "0.1.0"
+description = "A metadata catalog that AI agents search, understand and query through MCP, with column-level masking enforced on the parsed SQL."
+readme = "README.md"
+license = "MIT"
+requires-python = ">=3.11"
+authors = [{ name = "Renato Assis Schiavon Parente" }]
+dependencies = ["duckdb>=1.1", "sqlglot>=25.0", "pyyaml>=6.0", "mcp>=1.2,<2"]
+
+[project.optional-dependencies]
+dev = ["pytest>=8", "pytest-cov>=5", "ruff>=0.6", "mypy>=1.11", "types-PyYAML"]
+
+[project.scripts]
+agentic-catalog = "agentic_catalog.server:main"
+
+[tool.hatch.build.targets.wheel]
+packages = ["src/agentic_catalog"]
+
+[tool.pytest.ini_options]
+addopts = "-q --cov=agentic_catalog --cov-report=term-missing --cov-fail-under=85"
+pythonpath = ["src"]
+testpaths = ["tests"]
+
+[tool.ruff]
+line-length = 110
+target-version = "py311"
+
+[tool.ruff.lint]
+select = ["E", "F", "I", "UP", "B", "SIM", "RUF"]
+
+[tool.mypy]
+python_version = "3.11"
+strict = true
+mypy_path = "src"
+packages = ["agentic_catalog"]
+
+[[tool.mypy.overrides]]
+module = ["sqlglot.*", "duckdb.*"]
+ignore_missing_imports = true
