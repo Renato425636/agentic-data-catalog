@@ -5,6 +5,8 @@
 ![MCP](https://img.shields.io/badge/Model_Context_Protocol-server-000000)
 ![License](https://img.shields.io/badge/license-MIT-informational)
 
+<img src="docs/cover.png" alt="agentic-data-catalog" width="100%">
+
 A metadata catalog that AI agents can **search, understand and query safely**, served over the Model Context Protocol (MCP). The agent finds the right table from business words, reads what each column means and who owns it, and runs SQL through a gateway that enforces the same column-level permissions a human analyst has.
 
 Everything here is a from-scratch reference implementation on a synthetic warehouse (DuckDB). It reflects a pattern I work with: using the catalog, not a prompt, as the context layer for agents.
@@ -110,6 +112,17 @@ Then ask: *"What was the cancellation rate by state last month?"* The agent sear
 ## Quality
 
 30 tests (search ranking, lineage, the access matrix, every bypass above, the MCP tools end to end), 95% coverage, `ruff`, `mypy --strict`, CI on Python 3.11 to 3.13.
+
+## Related writing
+
+- [A data catalog as context for AI agents](https://renato425636.github.io/blog/catalogo-para-agentes/)
+- [Removing PII from analytical queries without slowing teams down](https://renato425636.github.io/blog/pii-nas-consultas/)
+
+## Author
+
+**Renato Parente**, Data Engineer · São Paulo, Brazil
+
+[Portfolio](https://renato425636.github.io/) · [Blog](https://renato425636.github.io/blog/) · [LinkedIn](https://linkedin.com/in/renato-assis-schiavon-parente) · [GitHub](https://github.com/Renato425636) · renatoassisparente@gmail.com
 
 ## License
 
